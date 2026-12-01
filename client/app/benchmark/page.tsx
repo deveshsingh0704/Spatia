@@ -45,12 +45,14 @@ const EMPTY_BENCHMARK_DATA: BenchmarkData = {
 };
 
 export default function BenchmarkPage() {
-  const { fetchWithAuth } = useAuth();
+  const { isAuthenticated, fetchWithAuth } = useAuth();
   const [data, setData] = useState<BenchmarkData>(EMPTY_BENCHMARK_DATA);
   const [isRunningBatch, setIsRunningBatch] = useState(false);
   const [notification, setNotification] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!isAuthenticated) return;
+
     async function syncBackendData() {
       try {
         const res = await fetchWithAuth(apiUrl("/api/benchmark"));
@@ -66,7 +68,7 @@ export default function BenchmarkPage() {
     syncBackendData();
     const interval = setInterval(syncBackendData, 15000);
     return () => clearInterval(interval);
-  }, [fetchWithAuth]);
+  }, [isAuthenticated, fetchWithAuth]);
 
   const handleRerunTestBatch = async () => {
     setIsRunningBatch(true);

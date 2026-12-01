@@ -170,7 +170,8 @@ export const DesignGallery: React.FC = () => {
       if (res.ok) {
         if (selectedItem?.id === id) setSelectedItem(null);
         setDeleteConfirmId(null);
-        await fetchGallery();
+        setItems((prev) => prev.filter((i) => i.id !== id));
+        setTotalRecords((prev) => Math.max(0, prev - 1));
       }
     } catch (err) {
       console.error(err);

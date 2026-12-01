@@ -176,6 +176,45 @@ export const DeveloperApiSection: React.FC<DeveloperApiSectionProps> = () => {
       exampleCurl: `curl -X GET "${apiUrl("/api/benchmark/history")}"`
     },
     {
+      method: "POST",
+      path: "/api/prompt/enhance",
+      title: "Synchronous Architectural Prompt Enhancement (Qwen2.5-0.5B)",
+      description:
+        "Lazily loads Qwen/Qwen2.5-0.5B-Instruct on first call and expands a brief user description into structured POSITIVE and contextual NEGATIVE architectural prompts.",
+      prdRef: "PE-01",
+      requestBody: JSON.stringify({ prompt: "luxury bedroom with skyline view" }, null, 2),
+      responseBody: JSON.stringify(
+        {
+          status: "success",
+          data: {
+            prompt:
+              "Luxury penthouse master bedroom interior, low-profile upholstered king platform bed...",
+            negative_prompt: "cartoon, illustration, painting, render artifacts, crooked perspective"
+          }
+        },
+        null,
+        2
+      ),
+      exampleCurl: `curl -X POST "${apiUrl("/api/prompt/enhance")}" \\
+  -H "Authorization: Bearer <token>" \\
+  -H "Content-Type: application/json" \\
+  -d '{"prompt": "luxury bedroom with skyline view"}'`
+    },
+    {
+      method: "POST",
+      path: "/api/prompt/enhance/stream",
+      title: "Streaming SSE Prompt Enhancement (Qwen2.5-0.5B)",
+      description:
+        "Streams incremental decoded tokens over Server-Sent Events (text/event-stream) using TextIteratorStreamer, ending with data: [DONE].",
+      prdRef: "PE-02",
+      requestBody: JSON.stringify({ prompt: "scandinavian kitchen" }, null, 2),
+      responseBody: 'data: {"chunk": "POSITIVE:"}\n\ndata: {"chunk": " Scandinavian..."}\n\ndata: [DONE]',
+      exampleCurl: `curl -N -X POST "${apiUrl("/api/prompt/enhance/stream")}" \\
+  -H "Authorization: Bearer <token>" \\
+  -H "Content-Type: application/json" \\
+  -d '{"prompt": "scandinavian kitchen"}'`
+    },
+    {
       method: "GET",
       path: "/api/health",
       title: "API Engine Health Diagnostic",

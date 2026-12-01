@@ -7,14 +7,18 @@ import { DeveloperApiSection } from "@/components/DeveloperApiSection";
 import { INITIAL_BENCHMARK_DATA } from "@/data/benchmarkData";
 import { BenchmarkData } from "@/types/benchmark";
 import { apiUrl } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 
 export default function ApiPage() {
+  const { isAuthenticated, fetchWithAuth } = useAuth();
   const [data, setData] = useState<BenchmarkData>(INITIAL_BENCHMARK_DATA);
 
   useEffect(() => {
+    if (!isAuthenticated) return;
+
     async function syncBackendData() {
       try {
-        const res = await fetch(apiUrl("/api/benchmark"));
+        const res = await fetchWithAuth(apiUrl("/api/benchmark"));
         if (res.ok) {
           const remoteData: BenchmarkData = await res.json();
           setData(remoteData);
@@ -25,9 +29,9 @@ export default function ApiPage() {
     }
 
     syncBackendData();
-    const interval = setInterval(syncBackendData, 5000);
+    const interval = setInterval(syncBackendData, 15000);
     return () => clearInterval(interval);
-  }, []);
+  }, [isAuthenticated, fetchWithAuth]);
 
   return (
     <ProtectedRoute>

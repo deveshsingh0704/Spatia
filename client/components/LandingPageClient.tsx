@@ -53,7 +53,7 @@ import {
   loadAppearanceSettings,
 } from "@/lib/appearance";
 
-type PreviewTabId = "studio" | "matrix" | "benchmark";
+type PreviewTabId = "studio" | "prompt" | "matrix" | "benchmark";
 
 interface FeatureItem {
   id: string;
@@ -66,6 +66,20 @@ interface FeatureItem {
 }
 
 const FEATURES: FeatureItem[] = [
+  {
+    id: "prompt-engine",
+    title: "Live AI Prompt Engine (Qwen2.5-0.5B)",
+    route: "/studio",
+    category: "Prompt AI",
+    icon: Sparkles,
+    summary:
+      "On-demand Qwen2.5-0.5B-Instruct service lazily loaded on first call, streaming rich architectural prompts and contextual negative tags over SSE.",
+    capabilities: [
+      "Real-time SSE token streaming with AbortController cancel",
+      "Two-stage prefix forcing into strict POSITIVE & NEGATIVE tags",
+      "One-click Apply Both populates Studio prompt & negative chips",
+    ],
+  },
   {
     id: "studio",
     title: "Conversational Studio & Fine-Tuned Diffusion",
@@ -133,7 +147,7 @@ const FEATURES: FeatureItem[] = [
     capabilities: [
       "Filter by model, sampler, favorites, and chronological sort",
       "Create custom collections, rename titles, or delete outputs",
-      "Inspect full telemetry or reload any image into Studio (?gen=...)",
+      "Inspect full telemetry or reload any image into Studio",
     ],
   },
   {
@@ -243,14 +257,14 @@ const WORKFLOW_STEPS = [
   },
   {
     step: "Step 02",
-    title: "Generate & Iterate in Conversational Studio",
+    title: "Enhance Prompts & Generate in Studio",
     route: "/studio",
     cta: "Open Studio Chat",
     description:
-      "Enter an architectural prompt and negative tags in Studio. Tune sampler (DDIM / DDPM), step count, guidance scale (CFG), RNG seed, and resolution, then watch live SSE step-by-step progress as your image renders with embedded PNG metadata.",
+      "Type a short scene description and click Enhance to stream architectural materials, lighting, and contextual negative tags from Qwen2.5-0.5B-Instruct. Apply Both, tune DDIM/DDPM, CFG, and RNG seed, and watch live SSE generation progress.",
     highlights: [
+      "Qwen2.5-0.5B-Instruct streaming Prompt Engine + Apply Both",
       "Fine-Tuned SD v1.5 (LSUN Bedrooms) & Base SD v1.5 models",
-      "Real-time SSE progress bar with ETA & VRAM telemetry",
       "Auto-saved UUID chat sessions with one-click /share/[token] links",
     ],
   },
@@ -410,13 +424,7 @@ export const LandingPageClient: React.FC = () => {
           </nav>
 
           <div className="flex items-center gap-2.5">
-            <div
-              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#09090B]/60 border border-white/[0.08] text-[11px] font-mono text-[#D4D4D8]"
-              title="Scroll remaining on page"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-[#F4F4F5]" />
-              <span>{remainingPct}% left</span>
-            </div>
+            
 
             {isAuthenticated ? (
               <Link href="/studio">
@@ -457,7 +465,7 @@ export const LandingPageClient: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2">
               <GraphiteBadge variant="subtle">
                 <Cpu className="w-3.5 h-3.5 text-[#E4E4E7]" />
-                <span>Fine-Tuned SD v1.5 • DDIM &amp; DDPM</span>
+                <span>Qwen2.5-0.5B + Fine-Tuned SD v1.5</span>
               </GraphiteBadge>
               <GraphiteBadge variant="outline">
                 <span>Apple Graphite Edition</span>
@@ -470,10 +478,10 @@ export const LandingPageClient: React.FC = () => {
             </h1>
 
             <p className="text-base sm:text-lg text-[#D4D4D8] leading-relaxed max-w-[60ch]">
-              LatentCraft is a complete AI creative &amp; benchmarking studio. Generate
-              architectural interiors in conversational threads, sweep DDIM vs DDPM
-              samplers up to 1000 steps, curate gallery collections, personalize fonts
-              and themes live, share public sessions, and export empirical CSV telemetry.
+              LatentCraft is a complete AI creative &amp; benchmarking studio. Enhance rough
+              prompts in real time with Qwen2.5-0.5B-Instruct, generate architectural
+              interiors in conversational threads, sweep DDIM vs DDPM samplers up to 1000
+              steps, curate gallery collections, personalize fonts and themes, and export CSV telemetry.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -504,7 +512,7 @@ export const LandingPageClient: React.FC = () => {
             {/* Concise capability readout strip */}
             <div className="grid grid-cols-3 gap-3 pt-4 border-t border-white/[0.08]">
               {[
-                { label: "Workspace Modules", value: "6 Integrated" },
+                { label: "AI Models", value: "Qwen2.5 + SD 1.5" },
                 { label: "Appearance Engine", value: "7 Themes • 4 Fonts" },
                 { label: "Benchmark Persistence", value: "PostgreSQL + CSV" },
               ].map((stat) => (
@@ -536,6 +544,7 @@ export const LandingPageClient: React.FC = () => {
                   {(
                     [
                       { id: "studio", label: "Studio Chat", icon: Wand2 },
+                      { id: "prompt", label: "Prompt Engine", icon: Sparkles },
                       { id: "matrix", label: "Sampler Matrix", icon: Sliders },
                       { id: "benchmark", label: "Benchmark Lab", icon: BarChart2 },
                     ] as const
@@ -605,6 +614,59 @@ export const LandingPageClient: React.FC = () => {
                         className="shrink-0 text-[#F4F4F5] font-semibold hover:underline inline-flex items-center gap-1"
                       >
                         Try in Studio <ChevronRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  </motion.div>
+                )}
+
+                {previewTab === "prompt" && (
+                  <motion.div
+                    key="prompt"
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
+                    transition={{ duration: 0.2 }}
+                    className="space-y-3"
+                  >
+                    <div className="p-4 rounded-xl bg-[#1A1A1F] space-y-3 text-xs">
+                      <div className="flex items-center justify-between font-mono">
+                        <span className="text-[#A1A1AA]">RAW INPUT</span>
+                        <span className="px-2 py-0.5 rounded-full bg-[#24242B] text-[#F4F4F5] text-[10px]">
+                          Qwen2.5-0.5B-Instruct • SSE
+                        </span>
+                      </div>
+                      <div className="px-3 py-2 rounded-lg bg-[#121215] text-[#D4D4D8] font-mono">
+                        &ldquo;luxury bedroom with skyline view&rdquo;
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-[#A1A1AA]">
+                          Positive Prompt
+                        </span>
+                        <p className="p-2.5 rounded-lg bg-[#121215] text-[#F4F4F5] leading-relaxed">
+                          Photorealistic Architectural Digest interior photograph of a luxury
+                          penthouse master bedroom, tufted bouclé king bed, fluted walnut headboard,
+                          chevron white oak floors, panoramic windows framing twilight skyline,
+                          warm 2700K cove lighting.
+                        </p>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-[#A1A1AA]">
+                          Contextual Negative Tags
+                        </span>
+                        <p className="p-2 rounded-lg bg-[#121215] text-[#A1A1AA] font-mono text-[11px]">
+                          blurry, cartoon, warped perspective, crooked walls, CGI sheen, blown out highlights
+                        </p>
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-[#1A1A1F] text-xs text-[#D4D4D8] flex items-center justify-between gap-2">
+                      <span>Lazy-loaded on first Enhance click • 1-click Apply Both</span>
+                      <Link
+                        href="/studio"
+                        className="shrink-0 text-[#F4F4F5] font-semibold hover:underline"
+                      >
+                        Try Enhance →
                       </Link>
                     </div>
                   </motion.div>
@@ -761,7 +823,7 @@ export const LandingPageClient: React.FC = () => {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {FEATURES.map((feat, idx) => {
               const Icon = feat.icon;
               return (

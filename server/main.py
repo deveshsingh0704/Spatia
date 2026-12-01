@@ -349,10 +349,72 @@ def hardware():
 
 import json
 import asyncio
+import threading
 from fastapi.responses import StreamingResponse
+from services.prompt_engine import get_prompt_engine
 
 # In-memory progress tracker for generation jobs: {job_id: {step, total_steps, percent, elapsed_sec, eta_sec, status, image_url, ...}}
 ACTIVE_GENERATION_JOBS: Dict[str, Any] = {}
+
+
+class PromptEnhanceRequest(BaseModel):
+    prompt: str = Field(..., min_length=1, description="Raw user prompt to enhance")
+
+
+@app.post("/api/prompt/enhance")
+def enhance_prompt(
+    req: PromptEnhanceRequest,
+    current_user: User = Depends(get_current_user),
+):
+    """Synchronous prompt enhancement endpoint powered by Qwen2.5-0.5B-Instruct."""
+    engine = get_prompt_engine()
+    try:
+        result = engine.enhance_sync(req.prompt)
+        return {"status": "success", "data": result}
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+@app.post("/api/prompt/enhance/stream")
+async def enhance_prompt_stream(
+    req: PromptEnhanceRequest,
+    current_user: User = Depends(get_current_user),
+):
+    """SSE streaming endpoint yielding token chunks from Qwen2.5-0.5B-Instruct."""
+    engine = get_prompt_engine()
+    loop = asyncio.get_running_loop()
+    queue: asyncio.Queue[Optional[Dict[str, Any]]] = asyncio.Queue()
+
+    def _producer() -> None:
+        try:
+            for chunk in engine.enhance_stream(req.prompt):
+                loop.call_soon_threadsafe(queue.put_nowait, {"chunk": chunk})
+        except Exception as exc:
+            loop.call_soon_threadsafe(queue.put_nowait, {"error": str(exc)})
+        finally:
+            loop.call_soon_threadsafe(queue.put_nowait, None)
+
+    threading.Thread(target=_producer, daemon=True).start()
+
+    async def event_generator():
+        while True:
+            item = await queue.get()
+            if item is None:
+                break
+            yield f"data: {json.dumps(item)}\n\n"
+            if "error" in item:
+                break
+        yield "data: [DONE]\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 class CustomBenchmarkRunRequest(BaseModel):

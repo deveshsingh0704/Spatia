@@ -26,7 +26,7 @@ import { useAuth } from "@/context/AuthContext";
 
 export const ChatHistoryView: React.FC = () => {
   const router = useRouter();
-  const { fetchWithAuth } = useAuth();
+  const { user, fetchWithAuth } = useAuth();
   const [chats, setChats] = useState<ChatSessionItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -126,15 +126,16 @@ export const ChatHistoryView: React.FC = () => {
   const handleDeleteConfirm = async () => {
     if (!deleteTarget) return;
     try {
-      const res = await fetch(
+      const res = await fetchWithAuth(
         apiUrl(`/api/chats/${encodeURIComponent(deleteTarget.id)}?delete_images=${deleteImagesAlso}`),
         { method: "DELETE" }
       );
       if (res.ok) {
         if (typeof window !== "undefined") {
-          const activeStored = localStorage.getItem("latentcraft_active_chat_id");
+          const storageKey = user ? `latentcraft_active_chat_id_${user.id}` : "latentcraft_active_chat_id";
+          const activeStored = localStorage.getItem(storageKey);
           if (activeStored === deleteTarget.id) {
-            localStorage.removeItem("latentcraft_active_chat_id");
+            localStorage.removeItem(storageKey);
           }
         }
         setChats((prev) => prev.filter((c) => c.id !== deleteTarget.id));
